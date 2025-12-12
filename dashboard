@@ -1,0 +1,44 @@
+# burn_out_radar_mvp.py
+import streamlit as st
+import pandas as pd
+import datetime
+
+st.set_page_config(page_title="Persoonlijke Burn-out Radar", layout="centered")
+st.title("Persoonlijke Burn-out Radar (MVP)")
+
+# Opslaan van check-ins in sessie
+if 'data' not in st.session_state:
+    st.session_state.data = pd.DataFrame(columns=['Datum', 'Stress', 'Energie', 'Slaap'])
+
+st.header("Dagelijkse check-in")
+stress = st.slider("Stressniveau (1=laag, 10=hoog)", 1, 10, 5)
+energie = st.slider("Energieniveau (1=laag, 10=hoog)", 1, 10, 5)
+slaap = st.slider("Slaapkwaliteit (1=laag, 10=hoog)", 1, 10, 5)
+
+if st.button("Opslaan"):
+    nieuwe_rij = {
+        'Datum': datetime.date.today(),
+        'Stress': stress,
+        'Energie': energie,
+        'Slaap': slaap
+    }
+    st.session_state.data = pd.concat([st.session_state.data, pd.DataFrame([nieuwe_rij])], ignore_index=True)
+    st.success("Check-in opgeslagen!")
+
+# Toon trends
+if not st.session_state.data.empty:
+    st.header("Trends")
+    st.line_chart(st.session_state.data[['Stress','Energie','Slaap']])
+
+# Bereken eenvoudige burn-out risico score
+if not st.session_state.data.empty:
+    laatste = st.session_state.data.iloc[-1]
+    score = laatste['Stress'] * 2 - laatste['Energie'] - laatste['Slaap']
+    st.subheader("Persoonlijke Risicoscore")
+    st.write(f"Je huidige burn-out risico score is: {score:.1f}")
+    if score > 10:
+        st.warning("Hoog risico! Overweeg rust of stressreductie maatregelen.")
+    elif score > 5:
+        st.info("Gemiddeld risico. Houd je stress en energie in de gaten.")
+    else:
+        st.success("Laag risico. Goed bezig!")
